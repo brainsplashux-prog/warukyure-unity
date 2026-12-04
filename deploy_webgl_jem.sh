@@ -123,7 +123,7 @@ echo "== JEM わるきゅーれ deploy  name=$NAME  ext=${EXT:-none}  version=$V
 
 # 3. index.html に ?v=$VERSION を打ち込む（既存の ?v= は付け替え＝多重付与しない）
 echo "== index.html (?v=$VERSION を付与) =="
-TMP_HTML="$(mktemp -t jem-warukyure-deploy-index)"
+TMP_HTML="$(mktemp "$REPO_ROOT/Builds/.tmp-mktemp/jem-warukyure-deploy-index.XXXXXX")"
 python3 - "$BUILD_DIR/index.html" "$TMP_HTML" "$VERSION" "$NAME" "$EXT" <<'PY'
 import re, sys
 src, dst, ver, name, ext = sys.argv[1:]
@@ -264,7 +264,7 @@ fi
 [[ -n "$INVALIDATION_ID" && "$INVALIDATION_ID" != "None" ]] || { echo "Error: invalidation ID が無い。" >&2; exit 1; }
 aws cloudfront wait invalidation-completed --distribution-id "$DISTRIBUTION_ID" --id "$INVALIDATION_ID" --region "$REGION"
 
-REMOTE_HTML="$(mktemp -t jem-warukyure-deployed-index)"
+REMOTE_HTML="$(mktemp "$REPO_ROOT/Builds/.tmp-mktemp/jem-warukyure-deployed-index.XXXXXX")"
 if [[ -n "${JEM_WARUKYURE_DEV_AUTH_FILE:-}" ]]; then
   AUTH_ID="$(grep '^id=' "$JEM_WARUKYURE_DEV_AUTH_FILE" | head -1 | cut -d= -f2-)"
   AUTH_PW="$(grep '^pass=' "$JEM_WARUKYURE_DEV_AUTH_FILE" | head -1 | cut -d= -f2-)"

@@ -26,7 +26,7 @@ public static class WarukyureBuilder
     public static void BuildWebGLJem()
     {
         RequireJemDefineMatch(expectJem: true);
-        BuildCore("/Users/suzukimasahiro/Desktop/warukyure/client-jem", "jem-warukyure", "0.0.1");
+        BuildCore("/Users/suzukimasahiro/Desktop/warukyure/client-jem", "jem-warukyure", "0.0.2");
     }
 
     // ビルド種別と WebGL scripting define の JEM_BUILD 有無が一致しない場合、

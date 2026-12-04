@@ -381,8 +381,10 @@ public class WarukyureBoard : MonoBehaviour
         CreateCellDimmers();
         CreateLamp();
         CreateAdVirtuaPlaceholder();
-        AdVirtuaMonitorSetup.Setup();
-        gameObject.AddComponent<AdVirtuaResizeWatcher>();
+        // 2026-12-03 ADVIRTUA停止(dec-20261203-010 案B): Ad-VirtuaV3モニターの生成・Setup・
+        // AdPlay・リサイズ監視は行わない（シーン内オブジェクトは非アクティブのまま残置）。
+        // 広告帯は PoiAdgenBand（アドジェネ320x50・Web側 window.poiAdgenBand）が担い、
+        // 出す/隠すの呼び出しは TitleScreen 側で行う。
         CreateHelpButton();
         CreateBetButtons();
         CreateSpinButton();

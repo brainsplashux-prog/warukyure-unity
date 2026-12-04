@@ -52,6 +52,10 @@ public static class AdVirtuaMonitorSetup
         unlocked = true;
     }
 
+    /// <summary>解禁済みか。2026-12-03 ADVIRTUA停止後は PoiAdgenBand（アドジェネ320x50）の
+    /// 出す条件として TitleScreen から参照する（解禁前＝初回プレイ中は出さない）。</summary>
+    public static bool IsUnlocked => unlocked;
+
     /// <summary>
     /// Ad-VirtuaV3 ルートを名前で探す。active/inactive どちらでも取得する。
     /// </summary>
@@ -187,7 +191,9 @@ public static class AdVirtuaMonitorSetup
     /// TitleScreen の4経路すべてが Show/Hide 経由でここを通るため、
     /// 面通知の呼び出し忘れによるステージずれ事故を構造的に防ぐ。
     /// </summary>
-    private static void NotifySurface(bool nonGame)
+    // 2026-12-03 ADVIRTUA停止: 広告表示は PoiAdgenBand へ移ったが、面通知（PoiSetSurface）は
+    // 共通chromeのステージ計算が使うため、TitleScreen から直接呼べるよう public にする。
+    public static void NotifySurface(bool nonGame)
     {
 #if UNITY_WEBGL && !UNITY_EDITOR
         try
