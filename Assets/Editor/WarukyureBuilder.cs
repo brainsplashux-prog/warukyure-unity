@@ -33,7 +33,7 @@ public static class WarukyureBuilder
         // Configure player
         PlayerSettings.companyName = "poicasi";
         PlayerSettings.productName = "warukyure";
-        PlayerSettings.bundleVersion = "0.0.39";
+        PlayerSettings.bundleVersion = "0.0.40";
         PlayerSettings.defaultWebScreenWidth = 720;
         PlayerSettings.defaultWebScreenHeight = 1224;
 
@@ -78,6 +78,9 @@ public static class WarukyureBuilder
         }
         GameObject adGO = GameObject.Instantiate(adPrefab);
         adGO.name = "Ad-VirtuaV3";
+        // 2026-12-03 ADVIRTUA停止(dec-20261203-010 案B): モニターは生成しない方針。
+        // 最前面検査がルート直下の存在を要求するため非アクティブのまま残置する。
+        adGO.SetActive(false);
         SceneManager.MoveGameObjectToScene(adGO, scene);
 
         // 生成直後のシーン構造を Ad-Virtua 最前面検査

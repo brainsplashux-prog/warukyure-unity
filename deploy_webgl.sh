@@ -116,7 +116,8 @@ echo "== わるきゅーれ(DEV) deploy  name=$NAME  ext=${EXT:-none}  version=$
 
 # 3. index.html に ?v=$VERSION を打ち込む（既存の ?v= は付け替え＝多重付与しない）
 echo "== index.html (?v=$VERSION を付与) =="
-TMP_HTML="$(mktemp -t deploy_index)"
+mkdir -p "$REPO_ROOT/Builds/.tmp-mktemp"
+TMP_HTML="$(mktemp "$REPO_ROOT/Builds/.tmp-mktemp/warukyure-deploy-index.XXXXXX")"
 python3 - "$BUILD_DIR/index.html" "$TMP_HTML" "$VERSION" "$NAME" "$EXT" <<'PY'
 import re, sys
 src, dst, ver, name, ext = sys.argv[1:]
@@ -257,7 +258,7 @@ fi
 [[ -n "$INVALIDATION_ID" && "$INVALIDATION_ID" != "None" ]] || { echo "Error: invalidation ID が無い。" >&2; exit 1; }
 aws cloudfront wait invalidation-completed --distribution-id "$DISTRIBUTION_ID" --id "$INVALIDATION_ID" --region "$REGION"
 
-REMOTE_HTML="$(mktemp -t deployed_index)"
+REMOTE_HTML="$(mktemp "$REPO_ROOT/Builds/.tmp-mktemp/warukyure-deployed-index.XXXXXX")"
 # dev面（game/*-dev/）は poicasi-pc-game-gate の固定Basic認証が掛かる
 # （正本 scripts/chrome-conformance-check.mjs の DEV_BASIC_AUTH と同値）。
 CURL_AUTH=()
