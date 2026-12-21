@@ -434,6 +434,7 @@ public class TitleScreen : MonoBehaviour
     void Close()
     {
         IsShowing = false;
+        if (board != null) board.ResetAdGate(); // POI-AD250: プレイ画面に入り直すたび、最初の回転は広告を待つ
 #if JEM_BUILD
         // タイトルを閉じたら共通UIも隠す（開いているパネルも共通側で閉じられる）。
         if (board != null) board.HideJemSelector();

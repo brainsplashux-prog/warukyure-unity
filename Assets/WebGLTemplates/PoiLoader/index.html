@@ -1602,6 +1602,9 @@
     <!-- 共通ヘッダー（ハンバーガー→ゲーム一覧）: 他7ゲームと同じ loader.js 経由。
          2026-09-07 社長指摘「各ゲームのメニューが配線されてないので他のゲームに行けない」への対応。
          WARUQ0 QUEST だけ共通ヘッダーSDKを一切読んでおらずメニューが存在しなかった。 -->
+    <!-- POI-AD250: 上の広告 320x250（共通部品より先に読む）と、DEVのURLの時だけ動くお試し -->
+    <script src="TemplateData/AdgenBand250.js?v=__BUILD_VERSION__"></script>
+    <script src="TemplateData/DevTrial.js?v=__BUILD_VERSION__"></script>
     <script src="/shared/poicasi-chrome/loader.js"></script>
     <script>
       window.poiWaruqSetSurface = function (surface) {

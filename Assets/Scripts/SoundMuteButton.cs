@@ -36,6 +36,9 @@ public class SoundMuteButton : MonoBehaviour
     void Update()
     {
         if (_root == null) return;
+        // POI-AD250: 上の広告の下端に付いて動く
+        float y = -(WarukyureBoard.AdBottomRef() + Margin);
+        if (Mathf.Abs(_root.anchoredPosition.y - y) > 0.05f) _root.anchoredPosition = new Vector2(-Margin, y);
         if (_hitCamera == null) ResolveCamera();
         ReadTap();
     }
