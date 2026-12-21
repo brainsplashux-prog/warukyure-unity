@@ -1610,6 +1610,8 @@
       window.poiWaruqSetSurface = function (surface) {
         try {
           window.__poiWaruqSurface = surface;
+          // 盤面へ入ったら1回目から上部広告を出す（出さないとSPIN後に急に出て盤面が動く）
+          if (surface === 'play' && window.poiAdgenBand) window.poiAdgenBand.show();
           if (window.PoicasiChrome && typeof window.PoicasiChrome.setSurface === 'function') {
             window.PoicasiChrome.setSurface(surface);
           }
