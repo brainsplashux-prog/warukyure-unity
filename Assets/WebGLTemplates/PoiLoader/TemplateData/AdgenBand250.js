@@ -46,7 +46,7 @@
     put('top', Math.max(0, g.top) + 'px');
     put('left', Math.max(0, g.cx - W / 2) + 'px');
     var now = JSON.stringify(g);
-    if (now !== last) { last = now; dispatchEvent(new Event('poi-band250-layout')); }
+    if (now !== last) { last = now; changed(); }
     return g;
   }
   // ゲーム側が毎フレーム読む。大きい広告を出している間だけ、canvas の高さに対する割合を返す（それ以外は0＝今の配置のまま）。
@@ -56,6 +56,24 @@
       var g = layout();
       return g && g.tall ? g.fraction : 0;
     } catch (e) { return 0; }
+  }
+  // 広告が出た・消えた・動いた時。ページ側の部品（宝石えらびの窓・チップ・音声ボタン）の位置を合わせ直す
+  function changed() {
+    var g = info(), h = document.documentElement;
+    h.classList.toggle('poi-ad250', !!g);
+    h.style.setProperty('--ad250-bottom', (g ? g.top + 250 : 0) + 'px');
+    dispatchEvent(new Event('poi-band250-layout'));
+    // 共通ヘッダーの音声ボタンは画面の大きさが変わった時だけ位置を計算し直すので、合図を送る
+    setTimeout(function () { dispatchEvent(new Event('resize')); }, 0);
+  }
+  // 宝石の数をえらぶ窓は縦に長く、広告の下に収まらない。窓が広告に重なっている間だけ広告を隠す（場所は空けたまま＝ゲームの画面は動かない）
+  function yieldToSheet() {
+    if (!band || band.style.display === 'none') return;
+    var b = band.getBoundingClientRect(), hit = [].some.call(document.querySelectorAll('.pjsel-sheet, .pjsel-panel-box, .jemsel-panel-box'), function (e) {
+      var r = e.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 && r.top < b.bottom - 1 && r.bottom > b.top + 1 && getComputedStyle(e).visibility !== 'hidden';
+    });
+    band.style.visibility = hit ? 'hidden' : 'visible';
   }
   // 大きい広告を出している間の寸法（出していない時は null）。ページ側の部品の位置合わせに使う
   function info() {
@@ -140,6 +158,7 @@
         tag(p, 'right', 'pointer-events:none');
         document.body.appendChild(band);
         addEventListener('resize', layout);
+        setInterval(yieldToSheet, 150);
         addEventListener('orientationchange', layout);
         if (window.visualViewport) visualViewport.addEventListener('resize', layout);
       }
@@ -147,7 +166,7 @@
       layout();
     } catch (e) { console.warn('[AdgenBand250] show failed', e); }
   }
-  function hide() { if (band) band.style.display = 'none'; if (last) { last = ''; dispatchEvent(new Event('poi-band250-layout')); } }
+  function hide() { if (band) band.style.display = 'none'; if (last) { last = ''; changed(); } }
 
   // ---- 広告が見えるまでゲームを始めない ----
   // [社長確定] 2026-12-16「広告が表示されない状態でゲームが開始されない様にしたい」「①遊ばせるでOK」（1日3回押して広告が消えた人は広告なしで始める）
