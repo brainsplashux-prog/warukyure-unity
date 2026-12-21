@@ -28,6 +28,10 @@ BUCKET="poicasi-lp"
 # dev配信は WARUKYURE_S3_PREFIX=game/warukyure-dev ./deploy_webgl.sh で明示指定する。
 # 2026-09-10 社長裁定「俺の認識は /game/warukyure/」: 配信先は下の2つ以外を許可しない。
 S3_PREFIX="${JEM_WARUKYURE_S3_PREFIX:-game/jem-warukyure}"
+# TARGET_ENV=dev の時は確認用のDEV面へ出す（配信先の一覧に載るよう、置き場をそのまま書く）。
+if [ "${TARGET_ENV:-prod}" = "dev" ]; then
+  S3_PREFIX="game/jem-warukyure-dev"
+fi
 case "$S3_PREFIX" in
   game/jem-warukyure|game/jem-warukyure-dev) ;;
   *) echo "Error: 配信先 '$S3_PREFIX' は許可されていない（game/jem-warukyure か game/jem-warukyure-dev のみ）" >&2; exit 1 ;;
