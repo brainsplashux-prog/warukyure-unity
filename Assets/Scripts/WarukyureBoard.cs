@@ -74,6 +74,28 @@ public class WarukyureBoard : MonoBehaviour
     const float BoardRootHeight = BoardCropBandTopY; // クロップ後のBoardRoot高さ = 697
     const float AdZoneHeight = 405f;            // AdVirtuaMonitorSetup.cs 側の固定値（読み取り専用参照。無変更）
     float boardLiftScreenW, boardLiftScreenH;
+    float boardLiftAd = -1f; // POI-AD250: 320x250 の広告の下端（キャンバス高に対する割合・出していない時は0）
+    /// 広告の下端（幅720基準・キャンバス上端から）。音声ボタンの位置にも使う
+    public static float AdBottomRef()
+    {
+        if (Screen.width <= 0) return AdZoneHeight;
+        return Mathf.Max(AdZoneHeight, Poicasi.Ads.PoiAdgenBandReserve.Fraction() * Screen.height * 720f / Screen.width);
+    }
+    // 広告の下に盤面が入りきらない分だけ縮める（大きい広告を出していない時は今の大きさのまま）
+    static float ComputeBoardScale()
+    {
+        if (Screen.width <= 0 || Poicasi.Ads.PoiAdgenBandReserve.Fraction() <= 0f) return 1f;
+        return Mathf.Clamp((Screen.height * 720f / Screen.width - AdBottomRef()) / BoardRootHeight, 0.5f, 1f);
+    }
+    void PlaceBoardRoot()
+    {
+        boardLiftScreenW = Screen.width;
+        boardLiftScreenH = Screen.height;
+        boardLiftAd = Poicasi.Ads.PoiAdgenBandReserve.Fraction();
+        float k = ComputeBoardScale();
+        boardRoot.localScale = new Vector3(k, k, 1f);
+        boardRoot.anchoredPosition = new Vector2(360f * (1f - k), ComputeBoardBottomY());
+    }
 
     // Ad-Virtuaゾーン下端(AdZoneHeight)〜画面下端(H)の可視領域内でBoardRoot(高さ697)を
     // 上下中央配置したときの、BoardRoot下端の canvas-Y（Unity座標系・下原点・上向き正）。
@@ -82,8 +104,8 @@ public class WarukyureBoard : MonoBehaviour
     {
         if (Screen.width <= 0) return 0f;
         float visibleDesignH = Screen.height * 720f / Screen.width;
-        float availableH = visibleDesignH - AdZoneHeight;
-        float centeredBottomY = (availableH - BoardRootHeight) / 2f;
+        float availableH = visibleDesignH - AdBottomRef();
+        float centeredBottomY = (availableH - BoardRootHeight * ComputeBoardScale()) / 2f;
         return Mathf.Max(0f, centeredBottomY);
     }
     private RectTransform lampRect;
@@ -277,11 +299,10 @@ public class WarukyureBoard : MonoBehaviour
         // 2026-09-15: リサイズ/回転/iOSツールバー表示切替でHが変わってもBoardRoot(上下中央配置)
         // がズレたままにならないよう追従させる。BET/SPINボタンはBoardRootの子のため自動追従。
         if (boardRoot != null &&
-            (!Mathf.Approximately(Screen.width, boardLiftScreenW) || !Mathf.Approximately(Screen.height, boardLiftScreenH)))
+            (!Mathf.Approximately(Screen.width, boardLiftScreenW) || !Mathf.Approximately(Screen.height, boardLiftScreenH)
+             || Mathf.Abs(Poicasi.Ads.PoiAdgenBandReserve.Fraction() - boardLiftAd) > 0.0001f))
         {
-            boardLiftScreenW = Screen.width;
-            boardLiftScreenH = Screen.height;
-            boardRoot.anchoredPosition = new Vector2(0, ComputeBoardBottomY());
+            PlaceBoardRoot();
         }
     }
 
@@ -372,10 +393,8 @@ public class WarukyureBoard : MonoBehaviour
         // 2026-09-15 社長指示: Ad-Virtuaゾーン下端〜画面下端の可視領域内でBoardRoot
         // (クロップ後高さ697)を上下中央配置する。ボタン(HELP/BET/SPIN)は常にBoardRootと
         // 一体で動くため、可視範囲外に出ることは無い。
-        boardRoot.anchoredPosition = new Vector2(0, ComputeBoardBottomY());
         boardRoot.sizeDelta = new Vector2(720, BoardRootHeight);
-        boardLiftScreenW = Screen.width;
-        boardLiftScreenH = Screen.height;
+        PlaceBoardRoot();
     }
 
     void CreateBoardImage()
@@ -1125,7 +1144,7 @@ public class WarukyureBoard : MonoBehaviour
 
     void OnSpin()
     {
-        if (TitleScreen.IsShowing) return;
+        if (TitleScreen.IsShowing || adGateWaiting) return;
         if (!sessionReady)
         {
             if (IsSessionFailed) ShowSessionError();
@@ -1142,6 +1161,11 @@ public class WarukyureBoard : MonoBehaviour
         if (selectedBets.Count == 0)
         {
             ShowResultOverlay("BETを1つ以上選んでください", 1.5f);
+            return;
+        }
+        if (!adGateCleared && !IsDemoMode())
+        {
+            StartCoroutine(WaitAdThenSpin());
             return;
         }
         if (!IsDemoMode())
@@ -1187,6 +1211,27 @@ public class WarukyureBoard : MonoBehaviour
             yield break;
         }
         StartCoroutine(SpinRound());
+    }
+
+    // POI-AD250: 広告が見えるまで待ってから最初の回転を始める。消費の送信はこの後なので、始められなかった時は何も減らない。
+    // [社長確定] 2026-12-16「広告が表示されない状態でゲームが開始されない様にしたい」。
+    // 広告は出続けるので、プレイ画面に入って最初の1回だけ待つ（検証用のデモは待たない）。
+    bool adGateCleared, adGateWaiting;
+    public void ResetAdGate() { adGateCleared = false; }
+    IEnumerator WaitAdThenSpin()
+    {
+        adGateWaiting = true;
+        Poicasi.Ads.PoiAdGate.Begin();
+        int g;
+        while ((g = Poicasi.Ads.PoiAdGate.State()) == Poicasi.Ads.PoiAdGate.Waiting && !TitleScreen.IsShowing) yield return null;
+        adGateWaiting = false;
+        if (g != Poicasi.Ads.PoiAdGate.Failed) Poicasi.Ads.PoiAdGate.Close();
+        if (g == Poicasi.Ads.PoiAdGate.Ready)
+        {
+            adGateCleared = true;
+            OnSpin(); // 待っている間に状態が変わっていないか、開始の条件をもう一度通す
+        }
+        else if (g != Poicasi.Ads.PoiAdGate.Failed && !TitleScreen.IsShowing) ShowResultOverlay("通信エラー", 1.5f);
     }
 
     void ToggleHelp()

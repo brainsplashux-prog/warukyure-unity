@@ -275,6 +275,7 @@ public class TitleScreen : MonoBehaviour
     void Close()
     {
         IsShowing = false;
+        if (board != null) board.ResetAdGate(); // POI-AD250: プレイ画面に入り直すたび、最初の回転は広告を待つ
         if (root != null) root.gameObject.SetActive(false);
         // 2026-12-03 ADVIRTUA停止(dec-20261203-010 案B): モニター実体は生成しない。
         // 面通知は従来通り行い、広告帯は PoiAdgenBand（アドジェネ320x50）を出す。

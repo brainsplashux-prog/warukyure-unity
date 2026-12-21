@@ -325,7 +325,7 @@
       window.POI_GAME = {
         id: "warukyure",
         canvas: "#unity-canvas",
-        adBand: { refWidth: 720, bottom: 405 },
+        adBand: { refWidth: 720, get bottom() { return window.poiAdgenBand && window.poiAdgenBand.refBottom ? window.poiAdgenBand.refBottom(720) : 405; } },
         loading: { variants: ["ninja"], imgBase: "https://lp.poicasi.co.jp/shared/poinoshin/v1/" },
         build: {
           loaderUrl: buildUrl + "/{{{ LOADER_FILENAME }}}" + cb,
@@ -383,6 +383,9 @@
         get: function () { return window.__poiWaruqSurface || "non-game"; }
       });
     </script>
+    <!-- POI-AD250: 上の広告 320x250（共通部品より先に読む）と、DEVのURLの時だけ動くお試し -->
+    <script src="TemplateData/AdgenBand250.js?v=__BUILD_VERSION__"></script>
+    <script src="TemplateData/DevTrial.js?v=__BUILD_VERSION__"></script>
     <script src="/shared/poi-game-boot/loader.js"></script>
 
     <!-- warukyure-local: iOS Safari の large/small viewport 差でSPIN/BETが隠れる件の是正
@@ -644,6 +647,11 @@
       #poi-res-level .lbl{font:700 8px/1 sans-serif;color:#fff;text-shadow:0 0 2px #000,0 0 2px #000;white-space:nowrap;margin-bottom:-2px;letter-spacing:-.2px;pointer-events:none;}
       #poi-res-level button{width:30px;height:30px;padding:0;border:2px solid rgba(255,255,255,.85);border-radius:8px;background:rgba(0,0,0,.45);color:#fff;font:700 15px/26px sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent;}
       #poi-res-level button[aria-pressed=true]{background:#ffcc00;color:#000;border-color:#fff;}
+      /* 320x250 の広告が出ている時: 広告の横の余白へ寄せ、BETボタンと重ねない（承認された見本の位置） */
+      #poi-res-level.ad250{left:0;width:35px;top:calc(var(--ad250-bottom) - 12px);gap:4px;}
+      #poi-res-level.ad250 .lbl{margin-bottom:0;}
+      #poi-res-level.ad250.narrow{top:calc(var(--ad250-bottom) + 2px);gap:2px;}
+      #poi-res-level.ad250.narrow button{width:26px;height:26px;font-size:13px;line-height:22px;}
     </style>
     <script>
     (function () {
@@ -682,6 +690,14 @@
       });
       paint();
       document.body.appendChild(box);
+      function place() {
+        var b = window.poiAdgenBand, g = b && b.info && b.info();
+        box.classList.toggle("ad250", !!g);
+        box.classList.toggle("narrow", !!g && g.cx - 160 < 35);
+        if (g) box.style.setProperty("--ad250-bottom", (g.top + 250) + "px");
+      }
+      addEventListener("poi-band250-layout", place);
+      place();
     })();
     </script>
   </body>
