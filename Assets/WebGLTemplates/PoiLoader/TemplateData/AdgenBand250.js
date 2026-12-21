@@ -69,7 +69,7 @@
   // 宝石の数をえらぶ窓は縦に長く、広告の下に収まらない。窓が広告に重なっている間だけ広告を隠す（場所は空けたまま＝ゲームの画面は動かない）
   function yieldToSheet() {
     if (!band || band.style.display === 'none') return;
-    var b = band.getBoundingClientRect(), hit = [].some.call(document.querySelectorAll('.pjsel-sheet, .jemsel-sheet'), function (e) {
+    var b = band.getBoundingClientRect(), hit = [].some.call(document.querySelectorAll('.pjsel-sheet, .pjsel-panel-box, .jemsel-panel-box'), function (e) {
       var r = e.getBoundingClientRect();
       return r.width > 0 && r.height > 0 && r.top < b.bottom - 1 && r.bottom > b.top + 1 && getComputedStyle(e).visibility !== 'hidden';
     });
