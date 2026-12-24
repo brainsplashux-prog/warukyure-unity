@@ -176,6 +176,7 @@
   var EMPTY_MS = 8000;   // 読み込みは始まったのに広告が見えない時、次の広告を頼むまでの時間（最後の1回は残り時間いっぱい待つ）
   var spare = false, note = null;
   var frameState = '', frameAt = 0, gateResult = 0, timer = 0, cover = null;
+  var passed = false; // ページを開いてから1度でも始められたら true。以後は広告の有無でゲームを止めない
   addEventListener('message', function (e) {
     var f = band && band.querySelector('iframe');
     if (!f || e.source !== f.contentWindow || !e.data || typeof e.data.poiAdFrame !== 'string') return;
@@ -252,13 +253,23 @@
     clearInterval(timer);
     timer = 0;
     gateResult = result;
+    if (result === 1) passed = true;
     if (result === 2) { hide(); drawCover(true); }
+  }
+  // 2回目以降: 広告がまだ出ていなければ、遊びを止めずに裏で読み直す（前の読み込みから10秒以上たった時だけ）
+  function retryBehind() {
+    if (!band || frameState === 'shown' || frameState === 'capped' || Date.now() - frameAt < RELOAD_MS) return;
+    if (spare) { spare = false; mount(); }
+    else if (mode === 'tall' && frameState === 'started') { spare = true; mount(); }
+    else reload();
   }
   function gate() {
     clearInterval(timer);
     gateResult = 0;
     if (adsStopped()) { gateResult = 1; return; }
     show();
+    // [社長確定] 2026-12-24「あくまで最初の広告が出るまでの制御とし、1回転ごとに止まる様な仕組みにはしないで」
+    if (passed) { gateResult = 1; retryBehind(); return; }
     if (!band) { gateResult = 2; return; }
     if (frameState !== 'shown' && Date.now() - frameAt > 1000) { if (spare) { spare = false; mount(); } else reload(); } // 前回出なかった広告を待ち続けない
     var waited = 0, last = Date.now(), seen = frameState, since = 0;
