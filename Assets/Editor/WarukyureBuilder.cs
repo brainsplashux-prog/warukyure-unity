@@ -14,7 +14,12 @@ public static class WarukyureBuilder
         // 1. 既存シーンの Ad-Virtua 構造を事前検査
         AdVirtuaFrontmostValidator.ValidateAdVirtuaFrontmost();
 
-        string clientOutPath = "/Users/suzukimasahiro/Desktop/warukyure/client";
+        // 出力先は WARUKYURE_CLIENT_OUT 環境変数で上書き可能（既定は従来どおり Desktop）。
+        // ~/Desktop/warukyure は別セッションが使う旧ツリーのため、CI/本ビルドでは
+        // プロジェクト内の Builds/ 配下へ出せるようにする。
+        string clientOutPath = Environment.GetEnvironmentVariable("WARUKYURE_CLIENT_OUT");
+        if (string.IsNullOrEmpty(clientOutPath))
+            clientOutPath = "/Users/suzukimasahiro/Desktop/warukyure/client";
 
         // Ensure PoiLoader cache-buster variable is empty so deploy script adds ?v=.
         string templatePath = Path.Combine(Application.dataPath, "WebGLTemplates/PoiLoader/index.html");
@@ -28,7 +33,7 @@ public static class WarukyureBuilder
         // Configure player
         PlayerSettings.companyName = "poicasi";
         PlayerSettings.productName = "warukyure";
-        PlayerSettings.bundleVersion = "0.0.39";
+        PlayerSettings.bundleVersion = "0.0.40";
         PlayerSettings.defaultWebScreenWidth = 720;
         PlayerSettings.defaultWebScreenHeight = 1224;
 
@@ -73,6 +78,9 @@ public static class WarukyureBuilder
         }
         GameObject adGO = GameObject.Instantiate(adPrefab);
         adGO.name = "Ad-VirtuaV3";
+        // 2026-12-03 ADVIRTUA停止(dec-20261203-010 案B): モニターは生成しない方針。
+        // 最前面検査がルート直下の存在を要求するため非アクティブのまま残置する。
+        adGO.SetActive(false);
         SceneManager.MoveGameObjectToScene(adGO, scene);
 
         // 生成直後のシーン構造を Ad-Virtua 最前面検査

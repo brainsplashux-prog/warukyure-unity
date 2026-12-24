@@ -26,6 +26,10 @@ BUCKET="poicasi-lp"
 # dev配信は WARUKYURE_S3_PREFIX=game/warukyure-dev ./deploy_webgl.sh で明示指定する。
 # 2026-09-10 社長裁定「俺の認識は /game/warukyure/」: 配信先は下の2つ以外を許可しない。
 S3_PREFIX="${WARUKYURE_S3_PREFIX:-game/warukyure}"
+# TARGET_ENV=dev の時は確認用のDEV面へ出す（配信先の一覧に載るよう、置き場をそのまま書く）。
+if [ "${TARGET_ENV:-prod}" = "dev" ]; then
+  S3_PREFIX="game/warukyure-dev"
+fi
 case "$S3_PREFIX" in
   game/warukyure|game/warukyure-dev) ;;
   *) echo "Error: 配信先 '$S3_PREFIX' は許可されていない（game/warukyure か game/warukyure-dev のみ）" >&2; exit 1 ;;
@@ -88,7 +92,10 @@ fi
 # 削除操作は一切行わない。--html-only 時はコピーしない（既存の Builds/WebGL/index.html をそのまま使う。
 # コピーすると Unity 生の出力で上書きされ、HTML だけの変更が消えてしまうため）。
 if [[ "${HTML_ONLY}" -eq 0 ]]; then
-  CLIENT_DIR="$HOME/Desktop/warukyure/client"
+  # ビルド出力の取り込み元。既定は従来の ~/Desktop/warukyure/client。
+  # ~/Desktop/warukyure は別セッションが使う旧ツリーのため、WARUKYURE_CLIENT_OUT で
+  # ビルド出力先を変えた場合は WARUKYURE_CLIENT_DIR も同じ場所を指定する。
+  CLIENT_DIR="${WARUKYURE_CLIENT_DIR:-$HOME/Desktop/warukyure/client}"
   [ -d "$CLIENT_DIR" ] || { echo "Error: $CLIENT_DIR が無い。先に Unity WebGL ビルドを行うこと。" >&2; exit 1; }
   echo "== copy client build from $CLIENT_DIR to $BUILD_DIR =="
   mkdir -p "$BUILD_DIR"
@@ -113,7 +120,8 @@ echo "== わるきゅーれ(DEV) deploy  name=$NAME  ext=${EXT:-none}  version=$
 
 # 3. index.html に ?v=$VERSION を打ち込む（既存の ?v= は付け替え＝多重付与しない）
 echo "== index.html (?v=$VERSION を付与) =="
-TMP_HTML="$(mktemp -t deploy_index)"
+mkdir -p "$REPO_ROOT/Builds/.tmp-mktemp"
+TMP_HTML="$(mktemp "$REPO_ROOT/Builds/.tmp-mktemp/warukyure-deploy-index.XXXXXX")"
 python3 - "$BUILD_DIR/index.html" "$TMP_HTML" "$VERSION" "$NAME" "$EXT" <<'PY'
 import re, sys
 src, dst, ver, name, ext = sys.argv[1:]
@@ -254,8 +262,14 @@ fi
 [[ -n "$INVALIDATION_ID" && "$INVALIDATION_ID" != "None" ]] || { echo "Error: invalidation ID が無い。" >&2; exit 1; }
 aws cloudfront wait invalidation-completed --distribution-id "$DISTRIBUTION_ID" --id "$INVALIDATION_ID" --region "$REGION"
 
-REMOTE_HTML="$(mktemp -t deployed_index)"
-curl -fsSL --max-time 30 "${DIST_URL}index.html?v=${VERSION}" -o "$REMOTE_HTML"
+REMOTE_HTML="$(mktemp "$REPO_ROOT/Builds/.tmp-mktemp/warukyure-deployed-index.XXXXXX")"
+# dev面（game/*-dev/）は poicasi-pc-game-gate の固定Basic認証が掛かる
+# （正本 scripts/chrome-conformance-check.mjs の DEV_BASIC_AUTH と同値）。
+CURL_AUTH=()
+case "$S3_PREFIX" in
+  *-dev) CURL_AUTH=(-H "Authorization: Basic cG9pY2FzaTpWemFXSHJOYzdnMGlMZEphNnNlTg==") ;;
+esac
+curl -fsSL --max-time 30 ${CURL_AUTH[@]+"${CURL_AUTH[@]}"} "${DIST_URL}index.html?v=${VERSION}" -o "$REMOTE_HTML"
 python3 - "$REMOTE_HTML" "$VERSION" "$NAME" "$EXT" <<'PY'
 import re, sys
 path, ver, name, ext = sys.argv[1:]; text = open(path, encoding="utf-8").read()

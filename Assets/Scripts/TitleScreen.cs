@@ -69,7 +69,10 @@ public class TitleScreen : MonoBehaviour
             // タイトル自体を出さず従来どおり盤面＋ADVIRTUA表示へフォールバックする。
             Debug.LogError("[Warukyure][TITLE] title_bg_v4 texture not found. Skipping title screen.");
             IsShowing = false;
-            AdVirtuaMonitorSetup.Show();
+            // 2026-12-03 ADVIRTUA停止(dec-20261203-010 案B): モニター実体は生成しない。
+            // 面通知は従来通り行い、広告帯は PoiAdgenBand（アドジェネ320x50）を出す。
+            AdVirtuaMonitorSetup.NotifySurface(false);
+            Poicasi.Ads.PoiAdgenBand.Show();
             return;
         }
 
@@ -129,7 +132,9 @@ public class TitleScreen : MonoBehaviour
 
         // タイトル表示中は ADVIRTUA を出さない
         // （game-layout-standard.md: ADVIRTUA を出せるのは実際に遊んでいるゲーム画面のみ）。
-        AdVirtuaMonitorSetup.Hide();
+        // 2026-12-03 ADVIRTUA停止: 広告帯は PoiAdgenBand を隠す。面通知は従来通り行う。
+        AdVirtuaMonitorSetup.NotifySurface(true);
+        Poicasi.Ads.PoiAdgenBand.Hide();
         IsShowing = true;
         Poicasi.Chrome.PoicasiChromeBridge.SetScreen(false); // タイトル表示中はヘッダーA+B
     }
@@ -261,15 +266,21 @@ public class TitleScreen : MonoBehaviour
         errorShown = false;
         sessionWaitTimer = 0f;
         if (errorText != null) errorText.gameObject.SetActive(false);
-        AdVirtuaMonitorSetup.Hide();
+        // 2026-12-03 ADVIRTUA停止: 広告帯は PoiAdgenBand を隠す。面通知は従来通り行う。
+        AdVirtuaMonitorSetup.NotifySurface(true);
+        Poicasi.Ads.PoiAdgenBand.Hide();
         Poicasi.Chrome.PoicasiChromeBridge.SetScreen(false); // タイトル再表示中はヘッダーA+B
     }
 
     void Close()
     {
         IsShowing = false;
+        if (board != null) board.ResetAdGate(); // POI-AD250: プレイ画面に入り直すたび、最初の回転は広告を待つ
         if (root != null) root.gameObject.SetActive(false);
-        AdVirtuaMonitorSetup.Show();
+        // 2026-12-03 ADVIRTUA停止(dec-20261203-010 案B): モニター実体は生成しない。
+        // 面通知は従来通り行い、広告帯は PoiAdgenBand（アドジェネ320x50）を出す。
+        AdVirtuaMonitorSetup.NotifySurface(false);
+        Poicasi.Ads.PoiAdgenBand.Show();
         Poicasi.Chrome.PoicasiChromeBridge.SetScreen(true); // タイトルを閉じてプレイ開始 → ヘッダーAのみ
     }
 }
