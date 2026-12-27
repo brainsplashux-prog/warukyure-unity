@@ -193,6 +193,73 @@
     frameAt = Date.now();
     f.src = ad().src + '&r=' + frameAt.toString(36);
   }
+  // [社長確定] 2026-12-27「ゲームの広告待ち画面はこの見本でOK」: 待つ間は、ロード画面と同じ夜の景色でキャラが「走る→転ぶ→起き上がる」を繰り返す。
+  // 動きと絵はポータルの広告枠（web/portal/adgen-rect-slot.js）と同じ物。最後の3行だけが、画面の横いっぱいに広げる分
+  var SCENE_CSS = '.poi-gw{position:absolute;inset:0;overflow:hidden;border-radius:8px;pointer-events:none;z-index:0;transition:opacity .25s;background:#0b0b14 radial-gradient(ellipse 120% 55% at 50% 74%,rgba(120,110,185,.38) 0%,rgba(120,110,185,.12) 45%,rgba(0,0,0,0) 72%)}' +
+    '.poi-gw.off{opacity:0}.poi-gw.off *{animation-play-state:paused!important}' +
+    '.poi-gw i{position:absolute;display:block}' +
+    '.poi-gw .m{top:24px;right:30px;width:38px;height:38px;border-radius:50%;background:#F3EBD2;opacity:.85;box-shadow:0 0 34px rgba(243,235,210,.22)}' +
+    '.poi-gw .f,.poi-gw .n{left:-120px;width:540px;bottom:65px;height:60px;background-repeat:repeat-x;background-position:0 100%}' +
+    '.poi-gw .f{background-image:radial-gradient(ellipse 60px 26px at 50% 100%,rgba(150,140,200,.22) 0 60%,rgba(0,0,0,0) 62%);background-size:120px 100%;animation:poiGwF 6s linear infinite}' +
+    '.poi-gw .n{background-image:radial-gradient(ellipse 24px 7px at 50% 100%,rgba(58,52,100,.95) 0 60%,rgba(0,0,0,0) 62%);background-size:60px 100%;animation:poiGwN 6s linear infinite}' +
+    '.poi-gw .g{left:0;right:0;bottom:0;height:65px;background:linear-gradient(rgba(160,150,210,.16),rgba(0,0,0,.28));box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}' +
+    '.poi-gw .c{left:50%;bottom:65px;width:0;height:0;animation:poiGwC 6s linear infinite}' +
+    '.poi-gw .s{left:-36px;top:-7px;width:72px;height:14px;border-radius:50%;background:rgba(0,0,0,.55);animation:poiGwS 6s ease-in-out infinite}' +
+    '.poi-gw .h{left:0;top:0;animation:poiGwH 6s ease-in-out infinite}' +
+    '.poi-gw .t{left:-60px;top:-103px;width:120px;height:120px;animation:poiGwT 6s ease-in-out infinite}' +
+    '.poi-gw .p{inset:0;background:center/contain no-repeat;opacity:0;animation:6s steps(1,end) infinite}' +
+    '.poi-gw .p1{background-image:url(https://lp.poicasi.co.jp/shared/poinoshin/v1/poi_run.webp);animation-name:poiGw1}' +
+    '.poi-gw .p2{background-image:url(https://lp.poicasi.co.jp/shared/poinoshin/v1/poi_trip.webp);background-position:center calc(50% + 2px);animation-name:poiGw2}' +
+    '.poi-gw .p3{background-image:url(https://lp.poicasi.co.jp/shared/poinoshin/v1/poi_fallen.webp);background-position:center calc(50% + 12px);animation-name:poiGw3}' +
+    '.poi-gw .p4{background-image:url(https://lp.poicasi.co.jp/shared/poinoshin/v1/poi_main.webp);background-position:center calc(50% + 4px);animation-name:poiGw4}' +
+    '@keyframes poiGwC{0%{transform:translateX(calc(50vw + 80px))}30%,94%{transform:translateX(0)}100%{transform:translateX(calc(-50vw - 80px))}}' +
+    '@keyframes poiGwF{0%{transform:translateX(-120px)}30%,100%{transform:translateX(0)}}' +
+    '@keyframes poiGwN{0%{transform:translateX(-60px)}10%{transform:translateX(0)}10.01%{transform:translateX(-60px)}20%{transform:translateX(0)}20.01%{transform:translateX(-60px)}30%,100%{transform:translateX(0)}}' +
+    '@keyframes poiGwH{0%,2.5%,7.5%,12.5%,17.5%,22.5%,27.5%,58%,70%,95%,100%{transform:translateY(0)}5%,10%,15%,20%,25%,30%,97.5%{transform:translateY(-12px)}66%{transform:translateY(-8px)}}' +
+    '@keyframes poiGwT{0%,10%,20%{transform:rotate(-3deg)}5%,15%,25%{transform:rotate(3deg)}30%{transform:rotate(8deg)}40%{transform:rotate(16deg)}44%,58%{transform:rotate(0)}66%{transform:rotate(-4deg)}72%,100%{transform:rotate(0)}}' +
+    '@keyframes poiGwS{0%,2.5%,7.5%,12.5%,17.5%,22.5%,27.5%,70%,95%,100%{transform:scale(1)}5%,10%,15%,20%,25%,30%,97.5%{transform:scale(.72)}40%,58%{transform:scale(1.5,.6)}66%{transform:scale(1.2)}}' +
+    '@keyframes poiGw1{0%{opacity:1}32%{opacity:0}94%,100%{opacity:1}}' +
+    '@keyframes poiGw2{0%{opacity:0}32%{opacity:1}42%,100%{opacity:0}}' +
+    '@keyframes poiGw3{0%{opacity:0}42%{opacity:1}64%,100%{opacity:0}}' +
+    '@keyframes poiGw4{0%{opacity:0}64%{opacity:1}94%,100%{opacity:0}}' +
+    '@media (prefers-reduced-motion:reduce){.poi-gw *{animation:none!important}.poi-gw .p4{opacity:1}}' +
+    '.poi-gw{border-radius:0;z-index:-1;background:#0b0b14 radial-gradient(ellipse 120% 45% at 50% var(--gy),rgba(120,110,185,.38) 0%,rgba(120,110,185,.12) 45%,rgba(0,0,0,0) 72%)}' +
+    '.poi-gw .f,.poi-gw .n{left:-120px;width:calc(100% + 240px);bottom:auto;top:calc(var(--gy) - 60px)}' +
+    '.poi-gw .g{bottom:0;height:auto;top:var(--gy)}.poi-gw .c{bottom:auto;top:var(--gy);scale:var(--k)}.poi-gw .m{top:var(--my)}';
+  function gateScene() {
+    if (!document.getElementById('poi-gw-css')) {
+      var st = document.createElement('style');
+      st.id = 'poi-gw-css';
+      st.textContent = SCENE_CSS;
+      document.head.appendChild(st);
+    }
+    var d = document.createElement('div');
+    d.className = 'poi-gw';
+    d.setAttribute('aria-hidden', 'true');
+    d.innerHTML = '<i class="m"></i><i class="f"></i><i class="n"></i><i class="g"></i><i class="c"><i class="s"></i><i class="h"><i class="t"><i class="p p1"></i><i class="p p2"></i><i class="p p3"></i><i class="p p4"></i></i></i></i>';
+    return d;
+  }
+  // 広告の下にキャラ・その下に残り秒数を置く。横向きなど下に絵が入らない時は、前からの紺色の画面のまま
+  function placeScene(head, below, left) {
+    var gw = cover.querySelector('.poi-gw');
+    if (!gw) return;
+    var rest = window.innerHeight - head - below, off = rest < 170;
+    gw.style.display = off ? 'none' : 'block';
+    cover.style.background = off ? '#0b2545' : '#0b0b14';
+    if (left) {
+      left.style.position = off ? 'static' : 'absolute';
+      left.style.margin = off ? '8px 0 0' : '0';
+    }
+    if (off) return;
+    var k = Math.min(1.35, Math.max(.7, (rest - 130) / 200));
+    var gy = below + 24 + Math.max(110 * k + 45, Math.min(rest * .5, 260));
+    gw.style.setProperty('--gy', gy + 'px');
+    gw.style.setProperty('--k', k);
+    gw.style.setProperty('--my', (below + 72) + 'px');
+    if (!left) return;
+    left.style.left = left.style.right = '16px';
+    left.style.top = (gy + 28) + 'px';
+  }
   function drawCover(failed, waited) {
     if (!cover) {
       cover = document.createElement('div');
@@ -204,6 +271,8 @@
     if (cover.dataset.failed !== String(failed)) {
       cover.dataset.failed = String(failed);
       cover.textContent = '';
+      cover.style.background = '#0b2545';
+      if (!failed) cover.appendChild(gateScene());
       var t = document.createElement('div');
       t.textContent = failed ? '広告を表示できませんでした' : 'ゲームの準備をしています…';
       cover.appendChild(t);
@@ -211,6 +280,10 @@
         var s = document.createElement('div');
         s.className = 'poi-ad-gate-left';
         s.style.cssText = 'font-size:15px;font-weight:400;margin-top:8px';
+        s.textContent = '広告が表示されない場合は、自動で始まります';
+        var n = document.createElement('span'); // 「あとN秒」の途中で改行させない
+        n.style.display = 'inline-block';
+        s.appendChild(n);
         cover.appendChild(s);
       }
       if (failed) {
@@ -228,13 +301,14 @@
     }
     var left = !failed && cover.querySelector('.poi-ad-gate-left');
     if (left) {
-      var msg = '広告が表示されない場合は、自動で始まります（あと' + Math.max(1, Math.ceil((LIMIT_MS - (waited || 0)) / 1000)) + '秒）';
-      if (left.textContent !== msg) left.textContent = msg;
+      var msg = '（あと' + Math.max(1, Math.ceil((LIMIT_MS - (waited || 0)) / 1000)) + '秒）';
+      if (left.lastChild.textContent !== msg) left.lastChild.textContent = msg;
     }
     var head = Math.max(0, headerBottom());
     cover.style.top = head + 'px';
     var below = failed || !band ? 40 : Math.max(0, band.getBoundingClientRect().bottom - head);
     cover.style.paddingTop = (below + 24) + 'px';
+    placeScene(head, below, left);
     cover.style.display = 'block';
   }
   // 始められたか・始められなかったかを残す。会員の情報は送らない。枠ページへの読み込みとして通信記録に残るだけで、失敗してもゲームには影響しない
